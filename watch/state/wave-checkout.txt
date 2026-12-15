@@ -14,19 +14,17 @@ Signature generation examples
 Timestamp validation
 Signed request for GET endpoints
 Error codes
+Security
+IP Whitelisting
+How It Works
+Configuration
+Error Handling
+Best Practices
 Leaked API key remediation
 What's at risk
 Rotate
 What Wave does
 Preventing future leaks
-IP Whitelisting
-How It Works
-Configuration
-Supported Formats
-Validation Rules
-Managing Entries
-Error Handling
-Best Practices
 Types
 Amounts
 Currency
@@ -223,23 +221,52 @@ Your wallet can't be used in this particular API.
 403
 disabled-wallet
 Your wallet has been temporarily disabled. You should still be able to use the endpoint to check your balance.
-Leaked API key remediation
-If you suspect or have confirmed that a Wave Business API key has been exposed — for example, committed to a public repository, accidentally shared, or otherwise compromised — this page describes how to rotate it and what Wave will do in response.
-What's at risk
-Wave Business API keys authenticate requests to the Business APIs. Anyone who obtains a leaked key can call any endpoint the key has permissions for, including initiating transfers up to the available balance. Treat any exposure as urgent and rotate the compromised key immediately.
-Rotate
-Sign in to the Wave Business Portal .
-In the developer section, generate a new API key with the same roles as the leaked one.
-Deploy the new key to your integration.
-Once the new key is in use, revoke the old one from the Business Portal.
-See Obtaining your API key for more details on creating and managing keys.
-If you can't access the Business Portal or aren't sure which API key has been compromised, contact your Wave account manager and we'll help.
-What Wave does
-When we learn of a leak, an account manager reaches out to the partner who owns the key with the leak details and rotation instructions. If we believe the leak is being actively exploited or we can't reach the partner, Wave may revoke the key directly to contain the exposure.
-Preventing future leaks
-Use environment variables or a secrets manager — never commit keys to source control.
-Enable request signing on your API keys, so a leaked key alone can't be used to make requests.
-Configure IP whitelisting on your API keys so even a leaked key can't be used from an attacker's network.
+Security
+Your API keys give direct access to the balance of your Wave Business account. This guide covers the measures to put in place so that only your servers and the right people can use them.
+Turn on IP whitelisting
+IP whitelisting is the most effective protection you can put in place. You declare the IP addresses of your servers, and any request from another address is rejected. Even if a key were exposed, it could not be used outside your infrastructure.
+See IP whitelisting for how to set it up.
+Protect your API keys
+Treat an API key like a password: whoever holds it can act on your account.
+Store your keys in environment variables or a secrets manager, never in your source code or a code repository.
+Keep your keys out of your logs. Never log the Authorization header, and check that your error tracking, proxies and CI output do not record it either.
+Never use a key on the client side, in a mobile app or in code that runs in a browser. Calls to our APIs must come from your servers.
+Never share a key by email, chat or screenshot. Wave never needs your full key: its last 4 characters, shown in the Business Portal, are enough to identify it.
+Give each key only the APIs it needs. Grant Payout API access only to keys that really send payments. See Obtaining your API key .
+Turn on request signing when you create a key. Each request is then signed with a secret separate from the key, and the key alone is no longer enough to call our APIs.
+The signing secret is shown only once, when the key is created, and signing cannot be turned off afterwards. Keep it as carefully as the key.
+Control who has access
+The Developers section of the Wave Business Portal is visible only to the administrators of your account. They are the ones who can create and revoke keys.
+Limit the administrator role to people who really need it.
+When someone leaves the company or changes role, remove their Business Portal access the same day and rotate the keys they had access to.
+Apply the same rule to external contractors and integrators at the end of their engagement.
+Rotate your keys and remove what is no longer used
+Rotate your keys at least once a year, and whenever someone who had access to them leaves. It can be done with no service interruption:
+In the Developers section of the Wave Business Portal , create a new key with the same access as the old one.
+Deploy the new key to your servers.
+Check that your API calls work with the new key.
+Revoke the old key from the portal.
+Revoke keys that are no longer used as well. A forgotten key, or one created by someone who has left the company, remains an open door to your balance.
+If a key is exposed or you see unusual activity
+Act immediately in these situations: a payment you did not initiate, a key published or shared by mistake, or the departure of someone whose access you are not sure about.
+If payments you do not recognise are in progress, revoke the key concerned immediately in the Developers section of the Wave Business Portal . An interruption of your service costs less than an emptied balance.
+Create a new key with the same access and deploy it to your servers.
+Tell your account manager without delay, giving your merchant ID, the last 4 characters of the key, and the date, time and amount of the transactions concerned.
+Check your IP whitelist and the list of administrators on your account, to make sure they contain only values you recognise.
+If the key was only exposed, with no suspicious transaction, create and deploy the new key before revoking the old one to avoid any interruption.
+If you cannot access the Business Portal or do not know which key is concerned, contact your account manager directly.
+Wave continuously invests in monitoring its partners' accounts and will contact you in case of unusual activity. To protect you, Wave may revoke a key or suspend access if a key appears to be used fraudulently or if we cannot reach you.
+See Leaked API key remediation for what Wave does when a key leaks.
+Checklist
+Review it every quarter, and whenever your technical team changes.
+IP whitelisting is on and the list contains only our current servers.
+Our keys are stored in a secrets manager or environment variables, and nowhere else.
+Request signing is on for our keys.
+Each key has access only to the APIs it uses, and the Payout API is enabled only where it is needed.
+Only the people who need it are Business Portal administrators.
+Access for people who left has been removed and their keys rotated.
+No key is more than a year old, and unused keys have been revoked.
+The team knows what to do and who to tell if a key is exposed.
 IP Whitelisting
 IP whitelisting restricts API access to requests originating from specific, pre-approved IP addresses. Even if an API key is compromised, requests from unrecognized IPs are rejected; adding a second layer of defense on top of key-based authentication.
 This helps meet financial-services compliance requirements and gives internal teams tighter control over which servers can reach Wave's APIs.
@@ -300,6 +327,23 @@ Use static IPs. Dynamic IPs that rotate will break your integration. In cloud en
 Keep ranges narrow. Whitelist only the specific IPs that need access. A single /32 per server is ideal; resort to broader ranges only when your infrastructure requires it.
 Label everything. Include the server name, environment (staging/production) or purpose. Six months from now, an unlabelled entry is an entry nobody wants to touch.
 Review regularly. Decommissioned servers and old test environments accumulate. Periodically audit the whitelist and remove stale entries.
+Leaked API key remediation
+If you suspect or have confirmed that a Wave Business API key has been exposed — for example, committed to a public repository, accidentally shared, or otherwise compromised — this page describes how to rotate it and what Wave will do in response.
+What's at risk
+Wave Business API keys authenticate requests to the Business APIs. Anyone who obtains a leaked key can call any endpoint the key has permissions for, including initiating transfers up to the available balance. Treat any exposure as urgent and rotate the compromised key immediately.
+Rotate
+Sign in to the Wave Business Portal .
+In the developer section, generate a new API key with the same roles as the leaked one.
+Deploy the new key to your integration.
+Once the new key is in use, revoke the old one from the Business Portal.
+See Obtaining your API key for more details on creating and managing keys.
+If you can't access the Business Portal or aren't sure which API key has been compromised, contact your Wave account manager and we'll help.
+What Wave does
+When we learn of a leak, an account manager reaches out to the partner who owns the key with the leak details and rotation instructions. If we believe the leak is being actively exploited or we can't reach the partner, Wave may revoke the key directly to contain the exposure.
+Preventing future leaks
+Use environment variables or a secrets manager — never commit keys to source control.
+Enable request signing on your API keys, so a leaked key alone can't be used to make requests.
+Configure IP whitelisting on your API keys so even a leaked key can't be used from an attacker's network.
 Types
 Amounts
 All amounts are represented as strings. When the amount includes decimal places, the separator is a period ( . ). The following rules apply to valid amounts:
